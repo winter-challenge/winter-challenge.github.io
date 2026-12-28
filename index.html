@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E6EDF0">
+<title>Wortkasten · Winter Challenge 2027</title>
+<style>
+  :root{
+    --paper:#E6EDF0; --card:#F8FAFB; --line:#D2DDE2; --grid:#E3EAED; --soft:#EEF3F5;
+    --ink:#2E373C; --ink-2:#4B585E; --muted:#7A888F;
+    --red:#C2503B; --red-d:#94392A; --gold:#B9821E; --banner:#F4E7C8; --banner-line:#E6CF96;
+  }
+  :root{
+    --radius:20px;
+    font-family: ui-rounded,"SF Pro Rounded", system-ui, -apple-system,"Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper)}
+  html,body{margin:0;min-height:100%}
+  body{
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .25  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:18px 16px 40px}
+
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 18px}
+  .brand{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+  .brand:hover{color:var(--ink)}
+  h1{font-size:clamp(30px,7.5vw,44px);line-height:1.05;margin:6px 0 6px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  h1 .dot{color:var(--red)}
+  .sub{color:var(--ink-2);margin:0;font-size:16px}
+  .lang{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex-shrink:0}
+  .lang button{all:unset;cursor:pointer;font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;color:var(--muted)}
+  .lang button[aria-pressed="true"]{background:var(--ink);color:#FFFCF5}
+
+  .hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .banner{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:var(--banner);border:1px solid var(--banner-line);font-weight:600;font-size:15px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;
+        box-shadow:0 8px 24px rgba(60,70,80,.07)}
+  .card h2{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .hint{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.45}
+
+  /* goal */
+  .goal-what{width:100%;margin-bottom:10px}
+  .goal-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  input{font:inherit;font-size:18px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  input::placeholder{color:#B8A99A}
+  input[type=number]{width:110px;font-weight:700;text-align:center}
+  #unitInput{width:150px}
+  input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .perweek{color:var(--gold);font-weight:700;margin-top:10px;font-size:15px}
+  .goal-show{font-size:21px;font-weight:800;margin:4px 0 0}
+  .goal-show .n{color:var(--red)}
+  .linkbtn{all:unset;cursor:pointer;color:var(--muted);font-size:14px;text-decoration:underline;margin-top:8px;display:inline-block}
+  .btn{all:unset;cursor:pointer;text-align:center;font-weight:700;font-size:16px;padding:11px 18px;border-radius:12px;background:var(--red);color:#fff;
+       box-shadow:0 3px 0 var(--red-d)}
+  .btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--red-d)}
+  .btn.ghost{background:transparent;color:var(--ink-2);box-shadow:none;border:1.5px solid var(--line);font-weight:600;font-size:14px;padding:9px 14px}
+
+  /* log */
+  .log{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .step{all:unset;cursor:pointer;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft);border:1.5px solid var(--line)}
+  .toast{color:var(--red);font-weight:700;min-height:1.2em;font-size:15px;transition:opacity .3s}
+  .species{margin-top:10px;font-size:14px;color:var(--ink-2)}
+  .species b{color:var(--ink)}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+  .stat .v{font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:14px;color:var(--muted);font-weight:600}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+  @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .status{font-weight:700;margin:4px 2px 16px;color:var(--ink)}
+
+  /* tree */
+  .tree-wrap{margin:0 -8px}
+  svg.tree{width:100%;height:auto;display:block}
+  .spot{cursor:pointer;outline:none}
+  .spot.locked{cursor:default}
+  .spot .ring{fill:none;stroke:var(--gold);stroke-width:2.2;opacity:0}
+  .spot.selected .ring,.spot:focus-visible .ring{opacity:1}
+  .spot.today .pulse{animation:pulse 1.8s infinite ease-in-out;transform-box:fill-box;transform-origin:center}
+  @keyframes pulse{50%{transform:scale(1.18);opacity:.6}}
+  .bird{transform-box:fill-box;transform-origin:50% 100%}
+  .bird.new{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{0%{transform:scale(0) translateY(-20px)}100%{transform:scale(1)}}
+
+  /* chart */
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--ink-2);margin:0 0 6px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:18px;height:0;border-top:2px solid}
+  .chart-box{position:relative}
+  .cat{position:absolute;right:4px;bottom:26px;width:min(42%,250px);height:auto;pointer-events:none;opacity:.38;
+       -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent);mask-image:linear-gradient(to bottom,#000 72%,transparent)}
+  svg.chart{position:relative;width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y}
+  .chart .grid line{stroke:var(--grid)}
+  .chart .axis text{fill:var(--muted);font-size:11px}
+  .chart .lbl{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:10px;
+       padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px rgba(110,80,40,.15)}
+  .tip .k{color:var(--muted)}
+  details{margin-top:12px;color:var(--ink-2);font-size:14px}
+  summary{cursor:pointer;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin-top:8px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:22px;line-height:1.6}
+  footer a{color:var(--ink-2)}
+  @media (prefers-reduced-motion:reduce){ .spot.today .pulse,.bird.new{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header>
+    <div>
+      <a class="brand" href="https://t.me/wortkasten">Wortkasten</a>
+      <h1><span data-i18n="title"></span><span class="dot">.</span></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+    <div class="hdr-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button data-lang="de">DE</button><button data-lang="en">EN</button><button data-lang="be">BE</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <!-- Goal -->
+  <section class="card" id="goalCard">
+    <h2><span data-i18n="goalTitle"></span></h2>
+    <div id="goalView">
+      <p class="goal-show" id="goalShow"></p>
+      <div class="perweek" id="perWeek"></div>
+      <button class="linkbtn" id="editGoal" data-i18n="editGoal"></button>
+    </div>
+    <div id="goalEdit">
+      <p class="hint" data-i18n="goalHint"></p>
+      <input type="text" id="whatInput" class="goal-what" maxlength="80" aria-label="Goal">
+      <div class="goal-row">
+        <input type="number" id="goalInput" min="0.5" step="any" inputmode="decimal" aria-label="Target">
+        <input type="text" id="unitInput" maxlength="30" aria-label="Unit">
+        <button class="btn" id="saveGoal" data-i18n="saveGoal"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section class="card" id="logCard">
+    <h2><span id="logTitle"></span></h2>
+    <p class="hint" id="logQuestion"></p>
+    <div class="log">
+      <div class="stepper">
+        <button class="step" id="minus" aria-label="minus">−</button>
+        <input type="number" id="dayInput" min="0" step="any" inputmode="decimal" aria-label="Amount">
+        <button class="step" id="plus" aria-label="plus">+</button>
+      </div>
+      <button class="btn" id="saveDay" data-i18n="save"></button>
+      <span class="toast" id="toast" aria-live="polite"></span>
+    </div>
+    <div class="species" id="species"></div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats" id="stats"></div>
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <!-- Tree -->
+  <section class="card">
+    <h2><span data-i18n="treeTitle"></span></h2>
+    <p class="hint" data-i18n="treeHint"></p>
+    <div class="tree-wrap"><svg class="tree" id="tree" viewBox="0 30 400 610" role="group"></svg></div>
+  </section>
+
+  <!-- Chart -->
+  <section class="card">
+    <h2><span data-i18n="chartTitle"></span></h2>
+    <div class="legend" id="legend"></div>
+    <div class="chart-box" id="chartBox">
+      <svg class="cat" id="cat" viewBox="0 0 300 230" aria-hidden="true"></svg>
+      <svg class="chart" id="chart" viewBox="0 0 640 300" role="img"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <details>
+      <summary data-i18n="asTable"></summary>
+      <table id="table"></table>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="actions">
+      <button class="btn" id="share" data-i18n="share"></button>
+      <span class="toast" id="shareToast" aria-live="polite"></span>
+      <span style="flex:1"></span>
+      <button class="btn ghost" id="reset" data-i18n="reset"></button>
+    </div>
+  </section>
+
+  <footer>
+    <div data-i18n="privacy"></div>
+    <div>© 2026 Wortkasten · <a href="https://t.me/wortkasten">@wortkasten</a></div>
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+  // ---------- config: Mon 28 Dec 2026 – Sun 31 Jan 2027 = 5 weeks ----------
+  const START = new Date(2026, 11, 28);
+  const DAYS = 35, WEEKS = 5;
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.has("demo");
+  const KEY = DEMO ?"wortkasten-winter-2027-demo" :"wortkasten-winter-2027";
+  const dateOf = (d) => new Date(START.getFullYear(), START.getMonth(), START.getDate() + d - 1);
+
+  // ---------- i18n ----------
+  const T = {
+    de:{
+      title:"Winter-Challenge", subtitle:"Ein neues Leben beginnt am Montag · 28. Dezember – 31. Januar",
+      goalTitle:"Dein Ziel", goalHint:"Was willst du bis zum 31. Januar schaffen?", saveGoal:"Speichern", editGoal:"Ziel ändern",
+      whatPh:"z. B. Lehrbuch durcharbeiten", unitPh:"z. B. Lektionen",
+      perWeek:"≈ {n} {unit} pro Woche", logToday:"Heute geschafft", logDay:"Am {date} geschafft", logQ:"Wie viel am {date}?",
+      save:"Eintragen", saved:"Gespeichert", pickDay:"Tippe auf einen Vogel, um etwas einzutragen.",
+      visitor:"Heute zu Besuch:",
+      before:"Start am 28. Dezember — noch {n} Tage.", after:"Die Challenge ist vorbei — gut gemacht!",
+      treeTitle:"Dein Baum", treeHint:"Jeder Ast ist eine Woche (Mo → So), von unten nach oben. Jeder eingetragene Tag bringt einen Vogel.",
+      chartTitle:"Fortschritt", you:"Du", plan:"Plan", goal:"Ziel",
+      total:"gesamt", ofGoal:"{p} % vom Ziel", streak:"Tage in Folge", week:"diese Woche", need:"nötig pro Woche",
+      ahead:"Du bist {n} vor dem Plan", behind:"Noch {n} bis zum Plan — du schaffst das!", onplan:"Genau im Plan",
+      done:"Ziel erreicht!", notyet:"Noch nichts eingetragen — der Baum wartet auf den ersten Vogel.",
+      asTable:"Als Tabelle anzeigen", day:"Tag", entry:"Eintrag", sum:"Summe",
+      share:"Ergebnis kopieren", copied:"Kopiert!",
+      shareText:"Winter-Challenge: {t} / {g} {unit}, {d} Vögel auf meinem Baum",
+      reset:"Alles zurücksetzen", resetConfirm:"Nochmal tippen zum Löschen",
+      privacy:"Alles bleibt in deinem Browser — nichts wird gesendet.",
+      months:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],
+      date:(d,m)=>`${d}. ${m}`, locale:"de-DE", demo:"Demo-Modus mit Beispieldaten"
+    },
+    en:{
+      title:"Winter Challenge", subtitle:"A new life starts on Monday · 28 December – 31 January",
+      goalTitle:"Your goal", goalHint:"What do you want to get done by 31 January?", saveGoal:"Save", editGoal:"Change goal",
+      whatPh:"e.g. work through my textbook", unitPh:"e.g. lessons",
+      perWeek:"≈ {n} {unit} a week", logToday:"Done today", logDay:"Done on {date}", logQ:"How much on {date}?",
+      save:"Save", saved:"Saved", pickDay:"Tap a bird to add.",
+      visitor:"Today's visitor:",
+      before:"Starts on 28 December — {n} days to go.", after:"The challenge is over — well done!",
+      treeTitle:"Your tree", treeHint:"Each branch is a week (Mon → Sun), from the bottom up. Every logged day brings a bird.",
+      chartTitle:"Progress", you:"You", plan:"Plan", goal:"Goal",
+      total:"total", ofGoal:"{p}% of goal", streak:"day streak", week:"this week", need:"needed per week",
+      ahead:"You're {n} ahead of plan", behind:"{n} behind plan — you've got this!", onplan:"Right on plan",
+      done:"Goal reached!", notyet:"Nothing logged yet — the tree is waiting for its first bird.",
+      asTable:"Show as table", day:"Day", entry:"Entry", sum:"Total",
+      share:"Copy my result", copied:"Copied!",
+      shareText:"Winter Challenge: {t} / {g} {unit}, {d} birds on my tree",
+      reset:"Reset everything", resetConfirm:"Tap again to delete",
+      privacy:"Everything stays in your browser — nothing is sent anywhere.",
+      months:["January","February","March","April","May","June","July","August","September","October","November","December"],
+      date:(d,m)=>`${d} ${m}`, locale:"en-GB", demo:"Demo mode with sample data"
+    },
+    be:{
+      title:"Зімовы чэлендж", subtitle:"Новае жыццё пачынаецца з панядзелка · 28 снежня – 31 студзеня",
+      goalTitle:"Твая мэта", goalHint:"Што хочаш зрабіць да 31 студзеня?", saveGoal:"Захаваць", editGoal:"Змяніць мэту",
+      whatPh:"напр., прайсці падручнік", unitPh:"напр., урокаў",
+      perWeek:"≈ {n} {unit} у тыдзень", logToday:"Зроблена сёння", logDay:"Зроблена {date}", logQ:"Колькі зроблена {date}?",
+      save:"Запісаць", saved:"Захавана", pickDay:"Націсні на птушку, каб дадаць.",
+      visitor:"Сёння ў гасцях:",
+      before:"Старт 28 снежня — засталося дзён: {n}.", after:"Чэлендж скончыўся — малайчына!",
+      treeTitle:"Тваё дрэва", treeHint:"Кожная галіна — тыдзень (пн → нд), знізу ўверх. Кожны запісаны дзень прыносіць птушачку.",
+      chartTitle:"Прагрэс", you:"Ты", plan:"План", goal:"Мэта",
+      total:"усяго", ofGoal:"{p} % ад мэты", streak:"дзён запар", week:"гэты тыдзень", need:"трэба ў тыдзень",
+      ahead:"Ты апярэджваеш план на {n}", behind:"Да плана не хапае {n} — ты справішся!", onplan:"Роўна па плане",
+      done:"Мэта дасягнутая!", notyet:"Пакуль нічога не запісана — дрэва чакае першую птушачку.",
+      asTable:"Паказаць табліцай", day:"Дзень", entry:"Запіс", sum:"Усяго",
+      share:"Скапіяваць вынік", copied:"Скапіявана!",
+      shareText:"Зімовы чэлендж: {t} / {g} {unit}, птушак на маім дрэве: {d}",
+      reset:"Скінуць усё", resetConfirm:"Націсні яшчэ раз, каб выдаліць",
+      privacy:"Усё застаецца ў тваім браўзеры — нічога нікуды не адпраўляецца.",
+      months:["студзеня","лютага","сакавіка","красавіка","мая","чэрвеня","ліпеня","жніўня","верасня","кастрычніка","лістапада","снежня"],
+      date:(d,m)=>`${d} ${m}`, locale:"ru-RU", demo:"Дэма-рэжым з прыкладнымі дадзенымі"
+    }
+  };
+  const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ??"");
+
+  // ---------- storage (safe) ----------
+  let mem = null;
+  function load(){ try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e){} return mem; }
+  function store(){ mem = state; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+  function guessLang(){
+    const l = (navigator.language ||"en").slice(0,2);
+    return l ==="be" || l ==="ru" || l ==="uk" ?"be" : l ==="de" ?"de" :"en";
+  }
+  let state = load() || { what:"", goal:null, unit:"", entries:{}, lang:guessLang() };
+  if (!state.entries) state.entries = {};
+  if (!T[state.lang]) state.lang ="en";
+
+  if (DEMO && !Object.keys(state.entries).length){
+    state.what ="Sicher! B2"; state.goal = 12; state.unit ="Lektionen";
+    [0.5,0.5,0,0.5,0,0.5,0.5, 0.5,0.5,0.5,0,0.5,0.5,0, 0.5,0.5,0.5].forEach((v,i)=>{ if (v) state.entries[i+1] = v; });
+    store();
+  }
+
+  // ----------"today" ----------
+  function todayDate(){
+    const o = params.get("today");
+    if (o && /^\d{4}-\d{2}-\d{2}$/.test(o)) { const [y,m,d]=o.split("-").map(Number); return new Date(y,m-1,d); }
+    if (DEMO) return new Date(2027,0,13);
+    return new Date();
+  }
+  const now = todayDate();
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((today0 - START) / 864e5);
+  const todayIdx = diff < 0 ? 0 : diff >= DAYS ? DAYS + 1 : diff + 1;   // 0 before, 36 after
+  const lastOpenDay = Math.min(todayIdx, DAYS);
+  let selDay = lastOpenDay || null;
+  let editingGoal = !state.goal;
+  let newBird = null;
+
+  const $ = (id) => document.getElementById(id);
+  const t = () => T[state.lang];
+  const num = (n) => (Math.round(n * 10) / 10).toLocaleString(t().locale);
+  const val = (d) => Number(state.entries[d] || 0);
+  const goal = () => Number(state.goal) || 0;
+  const unit = () => state.unit ||"";
+  const cum = (d) => { let s=0; for (let i=1;i<=d;i++) s+=val(i); return s; };
+  const plan = (d) => goal() * d / DAYS;
+  const weekTarget = () => goal() / WEEKS;
+  const weekSum = (w) => { let s=0; for (let i=w*7+1;i<=w*7+7;i++) s+=val(i); return s; };
+  const dlabel = (d) => { const x = dateOf(d); return t().date(x.getDate(), t().months[x.getMonth()]); };
+  const dshort = (d) => { const x = dateOf(d); return `${x.getDate()}.${x.getMonth()+1}`; };
+  const step = () => goal() && goal() <= 50 ? 0.5 : 1;
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  // ================= ILLUSTRATION =================
+  const INK ="#3B2F2A";
+  // seeded random so the tree looks the same every time
+  function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+
+  // German names on purpose: a tiny bit of vocabulary every day
+  const SPECIES = {
+    robin:    {de:"das Rotkehlchen", en:"robin", be:"малінаўка", back:"#9A7656", belly:"#E9773D", head:"#E9773D", cap:"#9A7656", wing:"#86664A", tail:"#86664A", tailLen:12, curls:true},
+    bluetit:  {de:"die Blaumeise", en:"blue tit", be:"блакітная сініца", back:"#86AFA2", belly:"#F1CF4A", head:"#FBF7EE", cap:"#3E7BC6", wing:"#3E7BC6", tail:"#3E7BC6", tailLen:12, cheek:"#FBF7EE", stripe:"#2E3A52"},
+    greattit: {de:"die Kohlmeise", en:"great tit", be:"вялікая сініца", back:"#A3B064", belly:"#F0C93C", head:"#2F2A2B", cap:"#2F2A2B", wing:"#6E8A9A", tail:"#5B6C78", tailLen:13, cheek:"#FBF7EE", breastStripe:true},
+    bullfinch:{de:"der Gimpel", en:"bullfinch", be:"снягір", back:"#9A9AA2", belly:"#E5626B", head:"#E5626B", cap:"#2F2A2B", wing:"#2F2A2B", wingBar:"#F3EEE6", tail:"#2F2A2B", tailLen:11, beak:"#2F2A2B"},
+    goldfinch:{de:"der Stieglitz", en:"goldfinch", be:"шчыгол", back:"#C79C6B", belly:"#F4E9D6", head:"#FBF7EE", cap:"#2F2A2B", face:"#D8443A", wing:"#2F2A2B", wingBar:"#F1C232", tail:"#2F2A2B", tailLen:11, beak:"#C9B49A"},
+    sparrow:  {de:"der Spatz", en:"sparrow", be:"верабей", back:"#A77B52", belly:"#DCD0BE", head:"#A77B52", cap:"#8E8A86", wing:"#8A6040", tail:"#7C5A3E", tailLen:12, bib:true, curls:true},
+    wren:     {de:"der Zaunkönig", en:"wren", be:"крапіўнік", back:"#9C6B45", belly:"#CFA275", head:"#9C6B45", cap:"#8A5C3A", wing:"#7E5536", tail:"#8A5C3A", tailLen:12, cocked:true, small:.85},
+    longtail: {de:"die Schwanzmeise", en:"long-tailed tit", be:"доўгахвостая сініца", back:"#F3ECE6", belly:"#EBBDB7", head:"#FBF7EE", cap:"#FBF7EE", wing:"#3A3333", tail:"#3A3333", tailLen:24, brow:"#3A3333", small:.92},
+    nuthatch: {de:"der Kleiber", en:"nuthatch", be:"поўзень", back:"#7192B4", belly:"#EBA266", head:"#F4E6D2", cap:"#7192B4", wing:"#5C7FA3", tail:"#5C7FA3", tailLen:9, stripe:"#2F2A2B", longBeak:true},
+    waxwing:  {de:"der Seidenschwanz", en:"waxwing", be:"амялушка", back:"#C8A089", belly:"#D9B59E", head:"#C8A089", cap:"#C8A089", wing:"#7A6A66", wingBar:"#F1C232", tail:"#6E6262", tailTip:"#F1C232", tailLen:12, crest:true, mask:"#2F2A2B"},
+    chaffinch:{de:"der Buchfink", en:"chaffinch", be:"берасцянка", back:"#9B7A62", belly:"#D98E70", head:"#D98E70", cap:"#7F97B3", wing:"#4E4A48", wingBar:"#F3EEE6", tail:"#4E4A48", tailLen:12, curls:true},
+    owl:      {de:"die Eule", en:"owl", be:"сава", special:"owl"},
+    squirrel: {de:"das Eichhörnchen", en:"squirrel", be:"вавёрка", special:"squirrel"}
+  };
+  const ROSTER = ["robin","bluetit","bullfinch","owl","goldfinch","greattit","squirrel",
+"longtail","sparrow","waxwing","robin","nuthatch","chaffinch","owl",
+"wren","bullfinch","bluetit","squirrel","goldfinch","greattit","longtail",
+"waxwing","robin","chaffinch","owl","sparrow","nuthatch","bullfinch",
+"greattit","squirrel","wren","bluetit","longtail","goldfinch","owl"];
+
+  function bird(sp){
+    const s = SPECIES[sp];
+    if (s.special ==="owl") return owl();
+    if (s.special ==="squirrel") return squirrel();
+    const tl = s.tailLen || 12;
+    let fill ="", ink ="";
+    if (s.cocked) fill += `<path d="M-9,-15 Q-15,-26 -13,-33 Q-9,-31 -8,-26 Q-5,-20 -3,-16 Z" fill="${s.tail}"/>`;
+    else {
+      fill += `<path d="M-7,-15 L${-7-tl},${-9} Q${-9-tl},${-6} ${-6-tl},${-5} L-4,-9 Z" fill="${s.tail}"/>`;
+      if (s.tailTip) fill += `<path d="M${-5-tl},${-9.5} L${-8-tl},${-8.3} Q${-9-tl},${-6} ${-6-tl},${-5.2} Z" fill="${s.tailTip}"/>`;
+    }
+    fill += `<ellipse cx="0" cy="-14" rx="12.5" ry="10.5" fill="${s.back}"/>`;
+    fill += `<ellipse cx="4" cy="-11.5" rx="8.6" ry="7.6" fill="${s.belly}"/>`;
+    fill += `<circle cx="8.5" cy="-24.5" r="8" fill="${s.head}"/>`;
+    fill += `<path d="M0.6,-25.5 A8,8 0 0 1 16.4,-25.5 Q8.5,-22.5 0.6,-25.5 Z" fill="${s.cap}"/>`;
+    if (s.crest) fill += `<path d="M3,-30 Q-1,-38 -6,-38 Q-1,-34 2,-27 Z" fill="${s.cap}"/>`;
+    if (s.cheek) fill += `<ellipse cx="9" cy="-22.5" rx="4.6" ry="3.1" fill="${s.cheek}"/>`;
+    if (s.face) fill += `<ellipse cx="13.5" cy="-23.5" rx="3.6" ry="3.6" fill="${s.face}"/>`;
+    fill += `<path d="M-7,-19 Q2,-21 6.5,-13 Q1,-6 -8.5,-9 Q-10,-14 -7,-19 Z" fill="${s.wing}"/>`;
+    if (s.wingBar) fill += `<path d="M-6.5,-14.5 Q0,-16 4.5,-12.5" fill="none" stroke="${s.wingBar}" stroke-width="2.2" stroke-linecap="round"/>`;
+    // ink details (no watercolour filter)
+    if (s.longtail || sp ==="longtail") ink += `<ellipse cx="0" cy="-14" rx="12.5" ry="10.5" fill="none" stroke="#D9CFC6" stroke-width=".8"/>`;
+    if (s.stripe) ink += `<path d="M3.5,-26.2 Q9,-25 16,-25.2" stroke="${s.stripe}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+    if (s.mask) ink += `<path d="M5,-26 Q10,-23.5 16,-25.5" stroke="${s.mask}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    if (s.brow) ink += `<path d="M3,-27.5 Q9,-29.5 14,-27.8" stroke="${s.brow}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    if (s.breastStripe) ink += `<path d="M10.5,-17.5 Q8,-12 5,-6" stroke="#2F2A2B" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    if (s.bib) ink += `<ellipse cx="13" cy="-17.6" rx="2.6" ry="2" fill="#3A302B"/>`;
+    ink += `<path d="M-4,-17 q3.5,1.5 0.5,4 M0,-16.5 q3.5,1.5 0.5,4" stroke="${INK}" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".75"/>`;
+    ink += `<circle cx="12.4" cy="-21.3" r="2" fill="#EE8678" opacity=".55"/>`;
+    ink += `<circle cx="11.3" cy="-25.8" r="1.75" fill="${INK}"/><circle cx="11.9" cy="-26.4" r=".55" fill="#fff"/>`;
+    const bk = s.beak || INK;
+    ink += s.longBeak ? `<path d="M16,-25.5 L24,-24.3 L16,-23 Z" fill="${bk}"/>` : `<path d="M16,-25.6 L21.2,-24.2 L16,-22.6 Z" fill="${bk}"/>`;
+    if (s.curls) ink += `<path d="M7,-32 q-2,-4 .6,-6.5 M9.5,-32.3 q.3,-4.2 3.2,-5.4" stroke="${INK}" stroke-width=".8" fill="none" stroke-linecap="round"/>`;
+    ink += `<path d="M-2,-4.5 L-2.8,0 M-4.6,0 L-1,0 M3,-4.5 L3,0 M1.3,0 L4.8,0" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>`;
+    const k = s.small || 1;
+    return `<g transform="scale(${k})"><g filter="url(#wc)" opacity=".95">${fill}</g>${ink}</g>`;
+  }
+  function owl(){
+    const f = `<ellipse cx="0" cy="-17" rx="12" ry="15" fill="#A47B55"/>
+      <path d="M-11,-26 L-9,-36 L-3,-29 Z M11,-26 L9,-36 L3,-29 Z" fill="#8E6845"/>
+      <ellipse cx="0" cy="-12" rx="8" ry="9" fill="#EAD3AE"/>
+      <path d="M-12,-18 Q-16,-8 -8,-4 Q-10,-12 -8,-18 Z M12,-18 Q16,-8 8,-4 Q10,-12 8,-18 Z" fill="#7F5E40"/>
+      <circle cx="-4.8" cy="-23" r="5.2" fill="#F6EBD6"/><circle cx="4.8" cy="-23" r="5.2" fill="#F6EBD6"/>`;
+    const i = `<circle cx="-4.8" cy="-23" r="3" fill="#F2B93B"/><circle cx="4.8" cy="-23" r="3" fill="#F2B93B"/>
+      <circle cx="-4.6" cy="-23" r="1.6" fill="${INK}"/><circle cx="5" cy="-23" r="1.6" fill="${INK}"/>
+      <circle cx="-4" cy="-23.6" r=".5" fill="#fff"/><circle cx="5.6" cy="-23.6" r=".5" fill="#fff"/>
+      <path d="M-1.6,-19.5 L0,-16.8 L1.6,-19.5 Z" fill="#D9883A"/>
+      <path d="M-3,-12 l1.5,1.5 l1.5,-1.5 M0,-8 l1.5,1.5 l1.5,-1.5 M-4,-8 l1.5,1.5 l1.5,-1.5" stroke="${INK}" stroke-width=".8" fill="none" opacity=".7"/>
+      <circle cx="-8.5" cy="-19" r="1.8" fill="#EE8678" opacity=".5"/><circle cx="8.5" cy="-19" r="1.8" fill="#EE8678" opacity=".5"/>
+      <path d="M-4,-2 l-1,2 M-3,-2 l0,2 M-2,-2 l1,2 M2,-2 l-1,2 M3,-2 l0,2 M4,-2 l1,2" stroke="#D9883A" stroke-width="1" stroke-linecap="round"/>`;
+    return `<g filter="url(#wc)">${f}</g>${i}`;
+  }
+  function squirrel(){
+    const f = `<path d="M-3,-4 C-20,-2 -24,-20 -15,-30 C-8,-38 -21,-44 -12,-47 C2,-47 -1,-31 -5,-23 C-8,-15 -4,-10 -3,-4 Z" fill="#C9662F"/>
+      <ellipse cx="3" cy="-11" rx="8" ry="10" fill="#D06E36"/>
+      <ellipse cx="6" cy="-9.5" rx="4.2" ry="7" fill="#F3DCB8"/>
+      <circle cx="8" cy="-23" r="7" fill="#D06E36"/>
+      <path d="M3,-27 L2,-36 L7,-29 Z" fill="#B85A2A"/>
+      <circle cx="12" cy="-12" r="3.2" fill="#8A5A34"/>`;
+    const i = `<path d="M2,-36 l-1,-3 M2.5,-36 l1,-3" stroke="${INK}" stroke-width=".8"/>
+      <circle cx="10.5" cy="-24" r="1.7" fill="${INK}"/><circle cx="11" cy="-24.6" r=".5" fill="#fff"/>
+      <circle cx="14.6" cy="-21.6" r="1" fill="${INK}"/>
+      <circle cx="10.5" cy="-20" r="1.9" fill="#EE8678" opacity=".55"/>
+      <path d="M11,-13.5 q2,-2 3,0" stroke="${INK}" stroke-width=".8" fill="none"/>
+      <path d="M0,-1 l-1,1 M6,-1 l1,1" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>`;
+    return `<g filter="url(#wc)">${f}</g>${i}`;
+  }
+  function hedgehog(x, y){
+    let spikes ="M-22,0";
+    for (let i=0;i<=12;i++){ const a = Math.PI - i*Math.PI/12; const r = i%2 ? 15 : 19;
+      spikes += `L${(Math.cos(a)*r*1.25).toFixed(1)},${(-Math.sin(a)*r).toFixed(1)} `; }
+    spikes +="Z";
+    return `<g transform="translate(${x},${y})">
+      <g filter="url(#wc)"><path d="${spikes}" fill="#8A6A52"/><ellipse cx="17" cy="-6" rx="9" ry="6.5" fill="#E2C9A6"/></g>
+      <path d="M14,-8 q2,1.5 4,0" stroke="${INK}" stroke-width="1" fill="none"/>
+      <circle cx="25.6" cy="-6.5" r="1.5" fill="${INK}"/><circle cx="18" cy="-4" r="1.8" fill="#EE8678" opacity=".5"/>
+      <text x="22" y="-20" font-size="9" fill="${INK}" opacity=".6" font-weight="700">z</text>
+      <text x="28" y="-28" font-size="7" fill="${INK}" opacity=".45" font-weight="700">z</text>
+      <title>der Igel</title></g>`;
+  }
+  function flower(x, y, r, c){
+    let p ="";
+    for (let i=0;i<5;i++){ const a = i*2*Math.PI/5 - Math.PI/2;
+      const px = (x+Math.cos(a)*r*.62).toFixed(1), py = (y+Math.sin(a)*r*.62).toFixed(1);
+      p += `<ellipse cx="${px}" cy="${py}" rx="${(r*.5).toFixed(1)}" ry="${(r*.42).toFixed(1)}" transform="rotate(${(a*180/Math.PI).toFixed(0)} ${px} ${py})" fill="${c}"/>`; }
+    return `<g opacity=".92">${p}<circle cx="${x}" cy="${y}" r="${(r*.22).toFixed(1)}" fill="#B5652B"/></g>`;
+  }
+  function leaf(x, y, len, ang, c){
+    const w = len*0.32;
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${ang.toFixed(0)})">
+      <path d="M0,0 Q${(len*.5).toFixed(1)},${(-w).toFixed(1)} ${len.toFixed(1)},0 Q${(len*.5).toFixed(1)},${w.toFixed(1)} 0,0 Z" fill="${c}" opacity=".88"/>
+      <path d="M1,0 L${(len*.85).toFixed(1)},0" stroke="#4F5E3F" stroke-width=".6" opacity=".55"/></g>`;
+  }
+  const DEFS = `<defs>
+    <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="8" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.35 1.05" result="ga"/>
+      <feComposite in="d" in2="ga" operator="in"/>
+    </filter></defs>`;
+
+  // ----- tree geometry -----
+  // cubic Bézier helpers
+  const bz = (p, t) => { const u = 1 - t;
+    return [u*u*u*p[0][0] + 3*u*u*t*p[1][0] + 3*u*t*t*p[2][0] + t*t*t*p[3][0],
+            u*u*u*p[0][1] + 3*u*u*t*p[1][1] + 3*u*t*t*p[2][1] + t*t*t*p[3][1]]; };
+  const bzN = (p, t) => { const a = bz(p, Math.max(0, t - .01)), b = bz(p, Math.min(1, t + .01));
+    const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy) || 1; return [-dy/l, dx/l]; };
+  // tapered limb as a filled outline
+  function limb(p, w0, w1, N){
+    N = N || 26; let a ="", b ="";
+    for (let i=0;i<=N;i++){ const t = i/N, pt = bz(p,t), n = bzN(p,t), w = (w0 + (w1-w0)*t)/2;
+      a += `${i?"L":"M"}${(pt[0]+n[0]*w).toFixed(1)},${(pt[1]+n[1]*w).toFixed(1)} `;
+      b = `L${(pt[0]-n[0]*w).toFixed(1)},${(pt[1]-n[1]*w).toFixed(1)} ` + b; }
+    return a + b +"Z";
+  }
+  // trunk: wide base with roots, a gentle S-curve, forks into two leaders
+  const tC = (y) => 204 - 7 * Math.sin((615 - y) / 95);
+  const tW = (y) => 28 + 6 * (y - 340) / 275 + 28 * Math.exp(-(615 - y) / 12);
+  const LEAD_L = [[196,348],[186,290],[172,200],[158,62]];
+  const LEAD_R = [[213,348],[224,282],[242,182],[254,54]];
+  // one branch per side per week (bottom → top), deliberately not mirrored
+  function mkBranch(p0, p3, a){
+    const dx = p3[0]-p0[0], dy = p3[1]-p0[1];
+    return [p0, [p0[0]+dx*.33, p0[1]+dy*.33 + a], [p0[0]+dx*.68, p0[1]+dy*.68 + a*.7 - 3], p3];
+  }
+  const BR = [
+    { L: mkBranch([tC(505)-8,505], [50,474], 10),   R: mkBranch([tC(532)+8,532], [390,488], -8), w:10,  n:3 },
+    { L: mkBranch([tC(426)-8,426], [10,370], -12),  R: mkBranch([tC(408)+8,408], [316,378], 6),  w:9.5, n:5 },
+    { L: mkBranch([tC(354)-8,354], [30,300], 8),    R: mkBranch(bz(LEAD_R,.12), [372,246], -10), w:9,   n:4 },
+    { L: mkBranch(bz(LEAD_L,.42), [62,212], 12),    R: mkBranch(bz(LEAD_R,.45), [390,188], 2),   w:8,   n:3 },
+    { L: mkBranch(bz(LEAD_L,.72), [14,130], -8),    R: mkBranch(bz(LEAD_R,.78), [352,86], 10),   w:7,   n:4 }
+  ];
+  const TIP_W = 2.2;
+  // positions along a branch (0 = trunk, 1 = tip), a little uneven on purpose
+  const T_POS = {
+    2:[.36,.8], 3:[.24,.56,.88], 4:[.18,.42,.67,.92], 5:[.15,.33,.52,.71,.89]
+  };
+  function spotOf(d){
+    const w = Math.floor((d-1)/7), k = (d-1)%7, b = BR[w];
+    const nL = b.n, left = k < nL;
+    const p = left ? b.L : b.R;
+    const ts = T_POS[left ? nL : 7 - nL];
+    const t = left ? ts[ts.length - 1 - k] : ts[k - nL];   // Monday sits at the far left tip
+    const pt = bz(p, t), wd = b.w + (TIP_W - b.w)*t;
+    return { x: pt[0], y: pt[1] - wd/2 + 1.5, left };
+  }
+
+  let STATIC = null;  // trunk, branches, leaves, flowers: drawn once
+  function staticTree(){
+    const R = rng(4711);
+    const greens = ["#9DB47F","#B5C38A","#7FA07A","#C9CF93","#8AA98F","#A9BD86"];
+    const pick = (arr) => arr[(R()*arr.length)|0];
+    let g = DEFS, back ="", backLeaves ="", wood ="", bark ="", leaves ="", deco ="";
+    const cluster = (x, y, ang, n, s, op) => { let o ="";
+      for (let i=0;i<n;i++) o += leaf(x, y, (11 + R()*8)*s, ang + (i-(n-1)/2)*34 + (R()-.5)*16, pick(greens));
+      return op ? `<g opacity="${op}">${o}</g>` : o; };
+
+    // ground
+    g += `<path d="M0,614 Q90,598 200,608 Q310,618 400,602 L400,640 L0,640 Z" fill="#EEF2F3"/>`;
+    g += `<path d="M0,614 Q90,598 200,608 Q310,618 400,602" fill="none" stroke="#D5DEE2" stroke-width="1.5"/>`;
+
+    // background branches: thinner, lighter, behind everything
+    const bgStarts = [[470,-1],[462,1],[388,-1],[372,1],[300,-1],[286,1],[214,-1],[230,1],[150,1],[176,-1]];
+    bgStarts.forEach(([y, side]) => {
+      const sx = y > 340 ? tC(y) + side*6 : bz(side < 0 ? LEAD_L : LEAD_R, Math.min(.95, (348 - y)/290))[0];
+      const len = 70 + R()*70, ang = (side < 0 ? 180 + 28 + R()*26 : -28 - R()*26) * Math.PI/180;
+      const ex = sx + Math.cos(ang)*len, ey = y + Math.sin(ang)*len;
+      const p = [[sx,y],[sx + (ex-sx)*.3, y + (ey-y)*.15],[sx + (ex-sx)*.7, y + (ey-y)*.6],[ex,ey]];
+      back += `<path d="${limb(p, 4.5, 1.2, 16)}" fill="#B9A99B"/>`;
+      backLeaves += cluster(ex, ey, side < 0 ? 210 : -30, 4, .9);
+      const m = bz(p, .55); backLeaves += cluster(m[0], m[1], side < 0 ? 150 : 30, 2, .8);
+    });
+    // crown twigs at the top of both leaders
+    [[LEAD_L, -1],[LEAD_R, 1]].forEach(([L, side]) => {
+      const top = bz(L, 1);
+      for (let i=0;i<4;i++){
+        const ang = (-90 + side*(15 + i*22) + (R()-.5)*14) * Math.PI/180, len = 26 + R()*30;
+        const ex = top[0] + Math.cos(ang)*len, ey = top[1] + Math.sin(ang)*len + 10;
+        wood += `<path d="${limb([[top[0],top[1]+8],[top[0]+(ex-top[0])*.3,top[1]+8+(ey-top[1]-8)*.2],[top[0]+(ex-top[0])*.7,top[1]+(ey-top[1])*.7],[ex,ey]], 3.2, 1, 10)}" fill="#8B7768"/>`;
+        leaves += cluster(ex, ey, ang*180/Math.PI, 3, 1);
+      }
+    });
+
+    // trunk with roots
+    let le ="", re ="";
+    for (let y=615; y>=336; y-=5){ const c = tC(y), w = tW(y)/2;
+      le += `${y===615?"M":"L"}${(c-w).toFixed(1)},${y} `; re = `L${(c+w).toFixed(1)},${y} ` + re; }
+    wood += `<path d="${le}${re}Z" fill="#8B7768"/>`;
+    wood += `<path d="M${tC(612)-30},612 Q${tC(612)-44},616 ${tC(612)-56},620 L${tC(612)-14},618 Z M${tC(612)+30},612 Q${tC(612)+46},615 ${tC(612)+58},621 L${tC(612)+14},618 Z" fill="#8B7768"/>`;
+    wood += `<path d="${limb(LEAD_L, 19, 4)}" fill="#8B7768"/><path d="${limb(LEAD_R, 17, 4)}" fill="#8B7768"/>`;
+    // bark: lines running along the trunk, broken up
+    [-.32,-.14,.06,.24,.36].forEach(k => {
+      let y = 606 - R()*10;
+      while (y > 350){
+        const seg = 18 + R()*34, y2 = Math.max(350, y - seg);
+        const x1 = tC(y) + k*tW(y), x2 = tC(y2) + k*tW(y2);
+        bark += `<path d="M${x1.toFixed(1)},${y.toFixed(1)} Q${((x1+x2)/2 + (R()-.5)*4).toFixed(1)},${((y+y2)/2).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" stroke="#5B4A40" stroke-width=".9" fill="none" opacity=".5" stroke-linecap="round"/>`;
+        y = y2 - 6 - R()*14;
+      }
+    });
+    [[LEAD_L,19],[LEAD_R,17]].forEach(([L, w0]) => [-.22,.18].forEach(k => {
+      let t = .05 + R()*.1;
+      while (t < .85){ const t2 = Math.min(.9, t + .12 + R()*.14);
+        const a = bz(L,t), b = bz(L,t2), na = bzN(L,t), nb = bzN(L,t2), wa = w0 + (4-w0)*t, wb = w0 + (4-w0)*t2;
+        bark += `<path d="M${(a[0]+na[0]*wa*k).toFixed(1)},${(a[1]+na[1]*wa*k).toFixed(1)} L${(b[0]+nb[0]*wb*k).toFixed(1)},${(b[1]+nb[1]*wb*k).toFixed(1)}" stroke="#5B4A40" stroke-width=".8" opacity=".45" stroke-linecap="round"/>`;
+        t = t2 + .05 + R()*.08; }
+    }));
+
+    // the five perch branches, with twigs, leaves, berries, a little snow
+    BR.forEach((b, w) => {
+      [["L",-1],["R",1]].forEach(([key, side]) => {
+        const p = b[key];
+        wood += `<path d="${limb(p, b.w, TIP_W)}" fill="#8B7768"/>`;
+        // a couple of twigs
+        const nTw = 2 + (R() < .5 ? 1 : 0);
+        for (let i=0;i<nTw;i++){
+          const t = .3 + R()*.6, s = bz(p, t);
+          const up = R() < .7, ang = (up ? (side < 0 ? 180 + 30 + R()*30 : -30 - R()*30) : (side < 0 ? 140 + R()*20 : 25 + R()*20)) * Math.PI/180;
+          const len = 16 + R()*20, ex = s[0] + Math.cos(ang)*len, ey = s[1] + Math.sin(ang)*len;
+          wood += `<path d="M${s[0].toFixed(1)},${s[1].toFixed(1)} Q${(s[0]+Math.cos(ang)*len*.5).toFixed(1)},${(s[1]+Math.sin(ang)*len*.5 + (up?3:-3)).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" stroke="#8B7768" stroke-width="${(2.6 - t).toFixed(1)}" fill="none" stroke-linecap="round"/>`;
+          leaves += cluster(ex, ey, ang*180/Math.PI, 3, .9);
+        }
+        // leaves hanging under the branch, irregularly spaced
+        for (let t = .08; t < 1; t += .045 + R()*.06){
+          if (R() < .22) continue;
+          const s = bz(p, t), wd = b.w + (TIP_W - b.w)*t;
+          leaves += leaf(s[0], s[1] + wd/2 - 1, 12 + R()*10, side < 0 ? 95 + R()*65 : 20 + R()*65, pick(greens));
+          if (R() < .18) leaves += leaf(s[0], s[1] - 1, 8 + R()*5, side < 0 ? 205 + R()*40 : -65 + R()*40, pick(greens));
+        }
+        const tip = bz(p, 1);
+        leaves += cluster(tip[0], tip[1], side < 0 ? 185 : -5, 3, 1);
+        // berries or flowers
+        for (let k=0;k<2;k++){
+          const s = bz(p, .25 + R()*.65), fx = s[0] + (R()-.5)*10, fy = s[1] + 13 + R()*14;
+          deco += R() < .45 ? flower(fx, fy, 4 + R()*2.2, R() < .5 ?"#F2B05E" :"#F3CF5A")
+            : `<g><circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="2.4" fill="#D9473B"/><circle cx="${(fx+4).toFixed(1)}" cy="${(fy+1).toFixed(1)}" r="2.4" fill="#C93C33"/><circle cx="${(fx+1.6).toFixed(1)}" cy="${(fy+4.2).toFixed(1)}" r="2.4" fill="#E0573F"/></g>`;
+        }
+        if (R() < .3){ const t = .35 + R()*.5, s = bz(p, t), wd = b.w + (TIP_W - b.w)*t;
+          deco += `<ellipse cx="${s[0].toFixed(1)}" cy="${(s[1]-wd/2-.6).toFixed(1)}" rx="${(5+R()*3).toFixed(1)}" ry="2.4" fill="#FFFFFF" stroke="#DCE4E8" stroke-width=".8"/>`; }
+      });
+    });
+    deco += flower(150, 70, 5,"#F2B05E") + flower(262, 66, 4.5,"#F3CF5A") + flower(206, 104, 4.5,"#F2B05E");
+
+    g += `<g filter="url(#wc)" opacity=".55">${back}</g><g filter="url(#wc)" opacity=".5">${backLeaves}</g>`;
+    g += `<g filter="url(#wc)">${wood}</g>${bark}<g filter="url(#wc)">${leaves}</g>${deco}`;
+    g += hedgehog(70, 614);
+    g += `<g transform="translate(330,608)">${flower(0,-6,5,"#F2B05E")}${flower(12,-3,4,"#F3CF5A")}<path d="M0,-2 L0,4 M12,0 L12,5" stroke="#7FA07A" stroke-width="1.4"/></g>`;
+    return g;
+  }
+
+  function renderTree(){
+    if (!STATIC) STATIC = staticTree();
+    let g = STATIC;
+    for (let d=1; d<=DAYS; d++){
+      const { x, y, left } = spotOf(d);
+      const v = val(d), future = d > lastOpenDay, isToday = d === todayIdx;
+      const dt = dateOf(d), ny = dt.getMonth()===0 && dt.getDate()===1;
+      const cls ="spot" + (future ?" locked" :"") + (isToday ?" today" :"") + (d===selDay ?" selected" :"");
+      let inner = `<circle cx="${x.toFixed(1)}" cy="${(y-15).toFixed(1)}" r="22" fill="transparent"/>`;
+      inner += `<circle class="ring" cx="${x.toFixed(1)}" cy="${(y-15).toFixed(1)}" r="20"/>`;
+      if (v > 0){
+        const sp = ROSTER[d-1];
+        const flip = left ? 1 : -1;    // birds look towards the trunk
+        inner += `<g class="bird${newBird===d ?" new" :""}"><g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${flip*1.05},1.05)">${bird(sp)}</g></g>`;
+        inner += `<title>${dlabel(d)} · ${num(v)} ${esc(unit())} · ${SPECIES[sp].de}${state.lang !=="de" ?" — " + SPECIES[sp][state.lang] :""}</title>`;
+      } else if (isToday){
+        inner += `<g class="pulse"><circle cx="${x.toFixed(1)}" cy="${(y-12).toFixed(1)}" r="10" fill="#FCEBC9" stroke="#D99A2B" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+                  <text x="${x.toFixed(1)}" y="${(y-7.5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="#B57A1C">+</text></g>`;
+        inner += `<title>${dlabel(d)}</title>`;
+      } else if (!future){
+        inner += `<circle cx="${x.toFixed(1)}" cy="${(y-8).toFixed(1)}" r="6.5" fill="var(--card)" stroke="#A89A8C" stroke-width="1.1" stroke-dasharray="2.5 2.2"/><title>${dlabel(d)}</title>`;
+      }
+      const lblC = ny ?"#C8553D" : future ?"#AFA294" :"#7D6E62";
+      inner += `<text x="${x.toFixed(1)}" y="${(y+21).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="${ny ? 800 : 700}" fill="${lblC}" style="paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round">${dt.getDate()}</text>`;
+      g += `<g class="${cls}" data-day="${d}" ${future ? 'aria-disabled="true"' : 'tabindex="0" role="button"'} aria-label="${dlabel(d)}">${inner}</g>`;
+    }
+    const svg = $("tree");
+    svg.innerHTML = g;
+    svg.querySelectorAll(".spot:not(.locked)").forEach(el => {
+      const go = () => { if (!goal()) return; selDay = Number(el.dataset.day); newBird = null; renderLog(); renderTree();
+        $("logCard").scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>$("dayInput").focus(), 300); };
+      el.addEventListener("click", go);
+      el.addEventListener("keydown", e => { if (e.key ==="Enter" || e.key ===" "){ e.preventDefault(); go(); } });
+    });
+    newBird = null;
+  }
+
+  // ----- cat among flowers (chart backdrop) -----
+  function renderCat(){
+    const R = rng(77);
+    let g = DEFS;
+    const greens = ["#9DB47F","#B5C38A","#7FA07A","#C9CF93"];
+    let lv ="";
+    for (let i=0;i<16;i++){ const a = Math.PI + i*Math.PI/15; const r = 108 + R()*14;
+      lv += leaf(150 + Math.cos(a)*r*1.05, 238 + Math.sin(a)*r*.92, 22 + R()*10, a*180/Math.PI + (R()-.5)*40, greens[i%4]); }
+    g += `<g filter="url(#wc)">${lv}</g>`;
+    g += `<g filter="url(#wc)">
+      <path d="M62,232 L62,120 Q62,96 80,88 L74,40 L118,78 Q150,70 182,78 L226,40 L220,88 Q238,96 238,120 L238,232 Z" fill="#8A8688"/>
+      <path d="M84,72 L81,54 L102,74 Z M216,72 L219,54 L198,74 Z" fill="#E7A7A0" opacity=".8"/>
+      <circle cx="106" cy="170" r="14" fill="#C98F86" opacity=".7"/><circle cx="194" cy="170" r="14" fill="#C98F86" opacity=".7"/></g>`;
+    g += `<g stroke="${INK}" stroke-width="2.4" stroke-linecap="round" opacity=".7">
+      <path d="M134,96 L134,110 M144,94 L144,110 M154,94 L154,110 M164,96 L164,110"/></g>`;
+    g += `<circle cx="116" cy="140" r="15" fill="#fff"/><circle cx="184" cy="140" r="15" fill="#fff"/>
+          <circle cx="118" cy="141" r="7" fill="${INK}"/><circle cx="182" cy="141" r="7" fill="${INK}"/>
+          <circle cx="120.5" cy="138" r="2" fill="#fff"/><circle cx="184.5" cy="138" r="2" fill="#fff"/>
+          <path d="M144,160 L156,160 L150,167 Z" fill="${INK}"/>
+          <path d="M150,167 q-6,8 -13,3 M150,167 q6,8 13,3" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M96,160 L60,154 M96,166 L58,168 M204,160 L240,154 M204,166 L242,168" stroke="${INK}" stroke-width="1.2" opacity=".6"/>`;
+    const fl = [[92,74,9,"#F2B05E"],[118,66,8,"#F3CF5A"],[146,62,9,"#EE9A5C"],[176,66,8,"#F3CF5A"],[206,74,9,"#F2B05E"],
+                [40,150,10,"#F3CF5A"],[30,196,9,"#F2B05E"],[262,140,10,"#EE9A5C"],[272,190,9,"#F3CF5A"],[48,108,7,"#EE9A5C"],[256,100,7,"#F2B05E"]];
+    fl.forEach(([x,y,r,c]) => g += flower(x,y,r,c));
+    $("cat").innerHTML = g;
+  }
+
+  // ================= UI =================
+  function renderTexts(){
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t()[el.dataset.i18n]; });
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === state.lang));
+    $("whatInput").placeholder = t().whatPh;
+    $("unitInput").placeholder = t().unitPh;
+  }
+  function renderBanner(){
+    const b = $("banner");
+    let msg = DEMO ? t().demo + ". " :"";
+    if (todayIdx === 0) msg += fmt(t().before, {n:-diff});
+    else if (todayIdx > DAYS) msg += t().after;
+    b.hidden = !msg.trim(); b.textContent = msg;
+  }
+  function renderGoal(){
+    $("goalView").style.display = editingGoal ?"none" :"";
+    $("goalEdit").style.display = editingGoal ?"" :"none";
+    $("whatInput").value = state.what ||"";
+    $("goalInput").value = state.goal ??"";
+    $("unitInput").value = state.unit ||"";
+    if (goal()){
+      const what = state.what ? `${esc(state.what)}: ` :"";
+      $("goalShow").innerHTML = `${what}<span class="n">${num(goal())}</span> ${esc(unit())}`;
+      $("perWeek").textContent = fmt(t().perWeek, {n:num(weekTarget()), unit:unit()}).replace(/\s+/g," ");
+    }
+  }
+  function renderLog(){
+    $("logCard").style.display = selDay && goal() ?"" :"none";
+    if (!selDay) return;
+    $("logTitle").textContent = selDay === todayIdx ? t().logToday : fmt(t().logDay, {date:dlabel(selDay)});
+    $("logQuestion").textContent = fmt(t().logQ, {date:dlabel(selDay)}) + (unit() ? ` (${unit()})` :"") + " " + t().pickDay;
+    $("dayInput").value = state.entries[selDay] ??"";
+    $("dayInput").placeholder ="0";
+    const sp = SPECIES[ROSTER[selDay-1]];
+    $("species").innerHTML = val(selDay) > 0 ? `${t().visitor} <b>${sp.de}</b>${state.lang !=="de" ?" — " + sp[state.lang] :""}` :"";
+  }
+  function streak(){ let d = lastOpenDay; if (d && !val(d)) d--; let s = 0; while (d >= 1 && val(d) > 0){ s++; d--; } return s; }
+  function renderStats(){
+    if (!goal()){ $("stats").innerHTML =""; $("status").textContent =""; return; }
+    const total = cum(DAYS), pct = Math.round(total / goal() * 100);
+    const logged = Object.values(state.entries).filter(v => v > 0).length;
+    const curWeek = lastOpenDay ? Math.floor((lastOpenDay - 1) / 7) : 0;
+    const remDays = todayIdx === 0 ? DAYS : todayIdx > DAYS ? 0 : DAYS - lastOpenDay + (val(lastOpenDay) ? 0 : 1);
+    const needWeek = remDays ? Math.max(0, (goal() - total) / remDays * 7) : 0;
+    const items = [
+      [num(total), `${t().total} · ${fmt(t().ofGoal,{p:pct})}`],
+      [streak(), t().streak],
+      [`${num(weekSum(curWeek))}<small> / ${num(weekTarget())}</small>`, t().week],
+      [total >= goal() ?"✓" : num(needWeek), t().need]
+    ];
+    $("stats").innerHTML = items.map(([v,l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+    const u = unit() ?" " + unit() :"";
+    let s ="";
+    if (total >= goal()) s = t().done;
+    else if (!logged) s = t().notyet;
+    else if (lastOpenDay){
+      const r = Math.round((cum(lastOpenDay) - plan(lastOpenDay)) * 10) / 10;
+      s = r > 0 ? fmt(t().ahead,{n:num(r)+u}) : r < 0 ? fmt(t().behind,{n:num(-r)+u}) : t().onplan;
+    }
+    $("status").textContent = s;
+  }
+
+  // ----- chart -----
+  let W=640, H=300; const M={l:40,r:58,t:18,b:28};
+  const C = { you:"#C8553D", plan:"#9C8F84", goal:"#D99A2B" };
+  function renderChart(){
+    const svg = $("chart");
+    $("cat").style.display = goal() ?"" :"none";
+    if (!goal()){ svg.innerHTML =""; $("legend").innerHTML =""; $("table").innerHTML =""; return; }
+    W = Math.max(300, Math.round($("chartBox").clientWidth || 640));
+    H = W < 480 ? 250 : 300;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const shown = lastOpenDay;
+    const maxY = Math.max(goal(), cum(DAYS)) * 1.08;
+    const x = d => M.l + (W-M.l-M.r) * d / DAYS;
+    const y = v => H - M.b - (H-M.t-M.b) * v / maxY;
+    const ticks = niceTicks(maxY);
+    let g = `<defs><linearGradient id="fillYou" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.you}" stop-opacity=".22"/><stop offset="1" stop-color="${C.you}" stop-opacity="0"/></linearGradient></defs>`;
+    g += `<g class="grid">${ticks.map(v=>`<line x1="${M.l}" x2="${W-M.r}" y1="${y(v)}" y2="${y(v)}"/>`).join("")}</g>`;
+    g += `<g class="axis">${ticks.map(v=>`<text x="${M.l-8}" y="${y(v)+4}" text-anchor="end">${num(v)}</text>`).join("")}`;
+    (W < 480 ? [1,15,29] : [1,8,15,22,29]).forEach(d => g += `<text x="${x(d)}" y="${H-M.b+18}" text-anchor="middle">${dshort(d)}</text>`);
+    g += `<text x="${x(DAYS)}" y="${H-M.b+18}" text-anchor="middle">${dshort(DAYS)}</text></g>`;
+    g += `<line x1="${M.l}" x2="${W-M.r}" y1="${y(goal())}" y2="${y(goal())}" stroke="${C.goal}" stroke-width="1.4" stroke-dasharray="2 4"/>`;
+    g += `<text class="lbl" x="${W-M.r+6}" y="${y(goal())+4}" style="fill:${C.goal}">${num(goal())}</text>`;
+    g += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(DAYS)}" y2="${y(goal())}" stroke="${C.plan}" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+    g += `<text class="lbl" x="${W-M.r+6}" y="${y(goal())+20}" style="fill:${C.plan}">${t().plan}</text>`;
+    if (shown){
+      const pts = [[x(0),y(0)]]; for (let d=1; d<=shown; d++) pts.push([x(d),y(cum(d))]);
+      const line = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+      g += `<path d="${line} L ${pts[pts.length-1][0]} ${y(0)} L ${x(0)} ${y(0)} Z" fill="url(#fillYou)"/>`;
+      g += `<path d="${line}" fill="none" stroke="${C.you}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+      const last = pts[pts.length-1];
+      g += `<circle cx="${last[0]}" cy="${last[1]}" r="5" fill="${C.you}" stroke="#FFFCF5" stroke-width="2"/>`;
+      g += `<text class="lbl" x="${last[0]}" y="${last[1]-12}" text-anchor="middle">${t().you}: ${num(cum(shown))}</text>`;
+    }
+    g += `<line id="cross" y1="${M.t}" y2="${H-M.b}" stroke="#B9AB9C" stroke-width="1" opacity="0"/>`;
+    g += `<circle id="hoverDot" r="5" fill="${C.you}" stroke="#FFFCF5" stroke-width="2" opacity="0"/>`;
+    g += `<rect id="hit" x="${M.l}" y="${M.t}" width="${W-M.l-M.r}" height="${H-M.t-M.b}" fill="transparent"/>`;
+    svg.innerHTML = g;
+    svg.setAttribute("aria-label", `${t().chartTitle}: ${num(cum(DAYS))} / ${num(goal())} ${unit()}`);
+    $("legend").innerHTML =
+      `<span><i class="sw" style="border-color:${C.you}"></i>${t().you}</span>` +
+      `<span><i class="sw" style="border-color:${C.plan};border-top-style:dashed"></i>${t().plan}</span>` +
+      `<span><i class="sw" style="border-color:${C.goal};border-top-style:dotted"></i>${t().goal}</span>`;
+
+    const hit = $("hit"), tip = $("tip"), cross = $("cross"), dot = $("hoverDot");
+    function move(ev){
+      const r = svg.getBoundingClientRect();
+      const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * W / r.width;
+      let d = Math.round((cx - M.l) / (W-M.l-M.r) * DAYS); d = Math.max(1, Math.min(DAYS, d));
+      cross.setAttribute("x1", x(d)); cross.setAttribute("x2", x(d)); cross.setAttribute("opacity", 1);
+      const has = d <= shown;
+      if (has){ dot.setAttribute("cx", x(d)); dot.setAttribute("cy", y(cum(d))); dot.setAttribute("opacity", 1); }
+      else dot.setAttribute("opacity", 0);
+      tip.innerHTML = `<b>${dlabel(d)}</b><br>` +
+        (has ? `<span class="k">${t().entry}:</span> ${num(val(d))} ${esc(unit())}<br><span class="k">${t().sum}:</span> <b>${num(cum(d))}</b><br>` :"") +
+        `<span class="k">${t().plan}:</span> ${num(plan(d))}`;
+      tip.style.opacity = 1;
+      const px = x(d) * r.width / W, py = (has ? y(cum(d)) : y(plan(d))) * r.height / H;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, px - tw/2), r.width - tw) +"px";
+      tip.style.top = Math.max(0, py - tip.offsetHeight - 14) +"px";
+    }
+    function leave(){ tip.style.opacity = 0; cross.setAttribute("opacity",0); dot.setAttribute("opacity",0); }
+    hit.addEventListener("mousemove", move); hit.addEventListener("touchstart", move, {passive:true});
+    hit.addEventListener("touchmove", move, {passive:true});
+    hit.addEventListener("mouseleave", leave); hit.addEventListener("touchend", () => setTimeout(leave, 1500));
+
+    let rows = `<tr><th>${t().day}</th><th>${t().entry}</th><th>${t().sum}</th><th>${t().plan}</th></tr>`;
+    for (let d=1; d<=DAYS; d++) rows += `<tr><td>${dlabel(d)}</td><td>${d<=shown?num(val(d)):"–"}</td><td>${d<=shown?num(cum(d)):"–"}</td><td>${num(plan(d))}</td></tr>`;
+    $("table").innerHTML = rows;
+  }
+  function niceTicks(max){
+    const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const st = [1,2,2.5,5,10].map(m=>m*mag).find(s => s >= raw) || raw;
+    const out = []; for (let v=0; v<=max+1e-9; v+=st) out.push(Math.round(v*100)/100); return out;
+  }
+
+  function renderAll(){ renderTexts(); renderBanner(); renderGoal(); renderLog(); renderStats(); renderTree(); renderChart(); }
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
+
+  // ---------- actions ----------
+  function flash(el, msg){ el.textContent = msg; el.style.opacity = 1; clearTimeout(el._t); el._t = setTimeout(()=>el.style.opacity=0, 2600); }
+  function saveGoal(){
+    const v = Number(String($("goalInput").value).replace(",","."));
+    if (!v || v <= 0){ $("goalInput").focus(); return; }
+    state.goal = Math.round(v * 10) / 10;
+    state.what = $("whatInput").value.trim();
+    state.unit = $("unitInput").value.trim();
+    editingGoal = false; store(); renderAll();
+  }
+  $("saveGoal").onclick = saveGoal;
+  ["whatInput","goalInput","unitInput"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key ==="Enter") saveGoal(); }));
+  $("editGoal").onclick = () => { editingGoal = true; renderGoal(); $("whatInput").focus(); };
+
+  function saveDay(){
+    if (!selDay) return;
+    const raw = String($("dayInput").value).replace(",",".");
+    const v = Math.max(0, Math.round(Number(raw) * 10) / 10);
+    const wasOpen = val(selDay) > 0;
+    if (raw ==="" || !v) delete state.entries[selDay]; else state.entries[selDay] = v;
+    if (!wasOpen && v > 0) newBird = selDay;
+    store(); renderLog(); renderStats(); renderTree(); renderChart();
+    flash($("toast"), t().saved);
+    if (!wasOpen && v > 0) burst();
+  }
+  $("saveDay").onclick = saveDay;
+  $("dayInput").addEventListener("keydown", e => { if (e.key ==="Enter") saveDay(); });
+  const bump = (k) => { const cur = Number(String($("dayInput").value || 0).replace(",",".")) || 0;
+                        $("dayInput").value = Math.max(0, Math.round((cur + k*step()) * 10) / 10); };
+  $("plus").onclick = () => bump(1);
+  $("minus").onclick = () => bump(-1);
+  document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { state.lang = b.dataset.lang; store(); renderAll(); });
+
+  $("share").onclick = async () => {
+    const birds = Object.values(state.entries).filter(v=>v>0).length;
+    const text = fmt(t().shareText, {t:num(cum(DAYS)), g:num(goal()), unit:unit(), d:birds}).replace(/\s+,/,",");
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch(e){}
+    if (!ok){ try { const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); ok=document.execCommand("copy"); ta.remove(); } catch(e){} }
+    flash($("shareToast"), ok ? t().copied : text);
+  };
+  let resetArmed = false;
+  $("reset").onclick = () => {
+    if (!resetArmed){ resetArmed = true; $("reset").textContent = t().resetConfirm; setTimeout(()=>{resetArmed=false; $("reset").textContent=t().reset;}, 3000); return; }
+    state = { what:"", goal:null, unit:"", entries:{}, lang:state.lang }; mem = null;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    resetArmed = false; editingGoal = true; selDay = lastOpenDay || null; renderAll();
+  };
+
+  // ---------- gentle snow + confetti ----------
+  const cv = $("snow"), ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let flakes = [], sparks = [], running = false;
+  function size(){ cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  size(); addEventListener("resize", size);
+  const N = Math.min(45, Math.round(innerWidth/16));
+  for (let i=0;i<N;i++) flakes.push({x:Math.random(), y:Math.random(), r:Math.random()*2+0.8, s:Math.random()*0.35+0.12, w:Math.random()*Math.PI*2});
+  function burst(){
+    if (reduce) return;
+    const cols = ["#C8553D","#F2B05E","#9DB47F","#4A78B5","#F3CF5A"];
+    for (let i=0;i<60;i++) sparks.push({x:innerWidth/2, y:innerHeight*0.45, vx:(Math.random()-0.5)*9, vy:-Math.random()*9-3, c:cols[i%5], life:90, r:Math.random()*3+2});
+    if (!running) tick();
+  }
+  function tick(){
+    running = true;
+    const dpr = devicePixelRatio; ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle ="rgba(160,184,200,.45)";
+    for (const f of flakes){
+      if (!reduce){ f.y += f.s/innerHeight*3; f.w += 0.01; f.x += Math.sin(f.w)*0.0004; if (f.y>1.02){f.y=-0.02;f.x=Math.random();} }
+      ctx.beginPath(); ctx.arc(f.x*cv.width, f.y*cv.height, f.r*dpr, 0, Math.PI*2); ctx.fill();
+    }
+    sparks = sparks.filter(p => p.life-- > 0);
+    for (const p of sparks){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.25; ctx.fillStyle=p.c; ctx.globalAlpha=Math.min(1,p.life/40); ctx.fillRect(p.x*dpr,p.y*dpr,p.r*dpr,p.r*dpr*1.6); }
+    ctx.globalAlpha = 1;
+    if (!reduce || sparks.length) requestAnimationFrame(tick); else running = false;
+  }
+  tick();
+
+  renderCat();
+  renderAll();
+})();
+</script>
+</body>
+</html>
