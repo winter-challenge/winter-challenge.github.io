@@ -73,6 +73,11 @@
   /* log */
   .log{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .stepper{display:flex;align-items:center;gap:6px}
+  .lognav{justify-content:space-between}
+  .lognav #logTitle{flex:1;text-align:center}
+  .navbtn{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;
+          color:var(--ink);background:var(--soft);border:1.5px solid var(--line)}
+  .navbtn[disabled]{opacity:.3;cursor:default}
   .step{all:unset;cursor:pointer;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft);border:1.5px solid var(--line)}
   .toast{color:var(--red);font-weight:700;min-height:1.2em;font-size:15px;transition:opacity .3s}
   .species{margin-top:10px;font-size:14px;color:var(--ink-2)}
@@ -167,7 +172,7 @@
 
   <!-- Log -->
   <section class="card" id="logCard">
-    <h2><span id="logTitle"></span></h2>
+    <h2 class="lognav"><button class="navbtn" id="prevDay" aria-label="previous day">‹</button><span id="logTitle"></span><button class="navbtn" id="nextDay" aria-label="next day">›</button></h2>
     <p class="hint" id="logQuestion"></p>
     <div class="log">
       <div class="stepper">
@@ -240,7 +245,7 @@
       goalTitle:"Dein Ziel", goalHint:"Was willst du bis zum 31. Januar schaffen?", saveGoal:"Speichern", editGoal:"Ziel ändern",
       whatPh:"z. B. Lehrbuch durcharbeiten", unitPh:"z. B. Lektionen",
       perWeek:"≈ {n} {unit} pro Woche", logToday:"Heute geschafft", logDay:"Am {date} geschafft", logQ:"Wie viel am {date}?",
-      save:"Eintragen", saved:"Gespeichert", pickDay:"Tippe auf einen Vogel, um etwas einzutragen.",
+      save:"Eintragen", saved:"Gespeichert", pickDay:"Mit ‹ › oder durch Tippen auf den Baum kannst du auch frühere Tage eintragen.",
       visitor:"Heute zu Besuch:",
       before:"Start am 28. Dezember — noch {n} Tage.", after:"Die Challenge ist vorbei — gut gemacht!",
       treeTitle:"Dein Baum", treeHint:"Jeder Ast ist eine Woche (Mo → So), von unten nach oben. Jeder eingetragene Tag bringt einen Vogel.",
@@ -261,7 +266,7 @@
       goalTitle:"Your goal", goalHint:"What do you want to get done by 31 January?", saveGoal:"Save", editGoal:"Change goal",
       whatPh:"e.g. work through my textbook", unitPh:"e.g. lessons",
       perWeek:"≈ {n} {unit} a week", logToday:"Done today", logDay:"Done on {date}", logQ:"How much on {date}?",
-      save:"Save", saved:"Saved", pickDay:"Tap a bird to add.",
+      save:"Save", saved:"Saved", pickDay:"Use ‹ › or tap the tree to fill in earlier days.",
       visitor:"Today's visitor:",
       before:"Starts on 28 December — {n} days to go.", after:"The challenge is over — well done!",
       treeTitle:"Your tree", treeHint:"Each branch is a week (Mon → Sun), from the bottom up. Every logged day brings a bird.",
@@ -282,7 +287,7 @@
       goalTitle:"Твая мэта", goalHint:"Што хочаш зрабіць да 31 студзеня?", saveGoal:"Захаваць", editGoal:"Змяніць мэту",
       whatPh:"напр., прайсці падручнік", unitPh:"напр., урокаў",
       perWeek:"≈ {n} {unit} у тыдзень", logToday:"Зроблена сёння", logDay:"Зроблена {date}", logQ:"Колькі зроблена {date}?",
-      save:"Запісаць", saved:"Захавана", pickDay:"Націсні на птушку, каб дадаць.",
+      save:"Запісаць", saved:"Захавана", pickDay:"Стрэлкамі ‹ › або націскам на дрэва можна запоўніць і папярэднія дні.",
       visitor:"Сёння ў гасцях:",
       before:"Старт 28 снежня — засталося дзён: {n}.", after:"Чэлендж скончыўся — малайчына!",
       treeTitle:"Тваё дрэва", treeHint:"Кожная галіна — тыдзень (пн → нд), знізу ўверх. Кожны запісаны дзень прыносіць птушачку.",
@@ -322,16 +327,22 @@
   // ----------"today" ----------
   function todayDate(){
     const o = params.get("today");
-    if (o && /^\d{4}-\d{2}-\d{2}$/.test(o)) { const [y,m,d]=o.split("-").map(Number); return new Date(y,m-1,d); }
+    if (o && /^\d{4}-\d{2}-\d{2}$/.test(o)) { const [y,m,d]=o.split("-").map(Number); return new Date(y,m-1,d,12); }
     if (DEMO) return new Date(2027,0,13);
     return new Date();
   }
-  const now = todayDate();
-  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diff = Math.round((today0 - START) / 864e5);
-  const todayIdx = diff < 0 ? 0 : diff >= DAYS ? DAYS + 1 : diff + 1;   // 0 before, 36 after
-  const lastOpenDay = Math.min(todayIdx, DAYS);
+  let now, diff, todayIdx, lastOpenDay;   // todayIdx: 0 before start, 1..35 during, 36 after
+  function computeToday(){
+    now = todayDate();
+    const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    diff = Math.round((today0 - START) / 864e5);
+    todayIdx = diff < 0 ? 0 : diff >= DAYS ? DAYS + 1 : diff + 1;
+    lastOpenDay = Math.min(todayIdx, DAYS);
+  }
+  computeToday();
+  // night owls: until 4 am the previous day is preselected
   let selDay = lastOpenDay || null;
+  if (now.getHours() < 4 && todayIdx >= 2 && todayIdx <= DAYS) selDay = todayIdx - 1;
   let editingGoal = !state.goal;
   let newBird = null;
 
@@ -725,6 +736,8 @@
     $("logCard").style.display = selDay && goal() ?"" :"none";
     if (!selDay) return;
     $("logTitle").textContent = selDay === todayIdx ? t().logToday : fmt(t().logDay, {date:dlabel(selDay)});
+    $("prevDay").disabled = selDay <= 1;
+    $("nextDay").disabled = selDay >= lastOpenDay;
     $("logQuestion").textContent = fmt(t().logQ, {date:dlabel(selDay)}) + (unit() ? ` (${unit()})` :"") + " " + t().pickDay;
     $("dayInput").value = state.entries[selDay] ??"";
     $("dayInput").placeholder ="0";
@@ -913,6 +926,18 @@
     if (!reduce || sparks.length) requestAnimationFrame(tick); else running = false;
   }
   tick();
+
+  function goDay(d){ if (d < 1 || d > lastOpenDay) return; selDay = d; newBird = null; renderLog(); renderTree(); }
+  $("prevDay").onclick = () => goDay(selDay - 1);
+  $("nextDay").onclick = () => goDay(selDay + 1);
+  // a phone app can stay open overnight: notice when the date changes
+  function refreshToday(){
+    const old = todayIdx; computeToday();
+    if (todayIdx !== old){ if (!selDay || selDay === old) selDay = lastOpenDay || null; renderAll(); }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday(); });
+  addEventListener("focus", refreshToday); addEventListener("pageshow", refreshToday);
+  setInterval(refreshToday, 60000);
 
   renderCat();
   renderAll();
